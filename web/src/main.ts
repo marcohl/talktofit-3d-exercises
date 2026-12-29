@@ -1,3 +1,5 @@
+import { keep } from './offline'
+import { data, panel } from './panel'
 import { ExercisePlayer, type Mistake, type Sex } from './player'
 
 interface Exercise {
@@ -14,7 +16,9 @@ const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as 
 const time = $<HTMLInputElement>('time')
 const search = $<HTMLInputElement>('search')
 const filter = $<HTMLSelectElement>('muscle')
+const collection = $<HTMLSelectElement>('collection')
 const message = $('message')
+const LAST = '3d-exercises-last'
 
 let exercises: Exercise[] = []
 let shown: Exercise[] = []
@@ -76,7 +80,14 @@ function press() {
 }
 
 async function open() {
-  const [id, body] = location.hash.slice(1).split('/')
+  let hash = location.hash.slice(1)
+  // The icon on the home screen opens without an address: go back to the last exercise.
+  try {
+    hash ||= localStorage.getItem(LAST) ?? ''
+  } catch {
+    // Without storage it starts at the first one.
+  }
+  const [id, body] = hash.split('/')
   const next = exercises.find((e) => e.id === id) ?? exercises[0]
   sex = body === 'female' ? 'female' : 'male'
   current = next
@@ -89,6 +100,13 @@ async function open() {
   $('muscles').replaceChildren(...next.muscles.map((m, i) => chip(m.name, () => pickMuscle(muscle === i + 1 ? 0 : i + 1))))
   $('mistakes').replaceChildren(...next.mistakes.map((m) => chip(m.label, () => (mistake?.id === m.id && wrong ? show(null, false) : show(m, true)))))
   time.max = String(next.frames - 1)
+  star()
+  browse(false)
+  try {
+    localStorage.setItem(LAST, `${next.id}/${sex}`)
+  } catch {
+    // It is only a convenience.
+  }
   mark()
   press()
   say('')
@@ -101,7 +119,39 @@ async function open() {
   }
 }
 
+function star() {
+  const on = data.favorites.includes(current?.id ?? '')
+  $('favorite').textContent = on ? '★ Favorite' : '☆ Favorite'
+  $('favorite').setAttribute('aria-pressed', String(on))
+}
+
+/** On a phone the list covers the screen only while choosing. */
+function browse(on: boolean) {
+  document.body.classList.toggle('browsing', on)
+  if (on) mark()
+}
+
+/** The choices of what to list: all, favorites or one routine. */
+function collections() {
+  const chosen = collection.value
+  collection.replaceChildren(
+    new Option('All exercises', ''),
+    new Option('★ Favorites', 'favorites'),
+    ...Object.keys(data.routines).map((name) => new Option(name, `routine:${name}`)),
+  )
+  collection.value = chosen
+  if (collection.selectedIndex < 0) collection.value = ''
+}
+
+/** The ids of the chosen collection, or nothing for all. */
+function chosen() {
+  if (collection.value === 'favorites') return data.favorites
+  if (collection.value) return data.routines[collection.value.slice('routine:'.length)]
+}
+
 function go(id: string) {
+  // The open exercise does not change the address, so the list is closed here.
+  browse(false)
   location.hash = `${id}/${sex}`
 }
 
@@ -114,9 +164,15 @@ function mark() {
 
 function list() {
   const words = search.value.toLowerCase().split(/\s+/)
+  const ids = chosen()
   shown = exercises.filter(
-    (e) => words.every((w) => e.name.toLowerCase().includes(w)) && (!filter.value || e.muscles.some((m) => m.name === filter.value)),
+    (e) =>
+      words.every((w) => e.name.toLowerCase().includes(w)) &&
+      (!filter.value || e.muscles.some((m) => m.name === filter.value)) &&
+      (!ids || ids.includes(e.id)),
   )
+  // A routine keeps the order in which it was built.
+  if (ids && collection.value !== 'favorites') shown.sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id))
   // With a muscle chosen, the exercises that work it hardest come first. Equal shares keep their order.
   if (filter.value) {
     // A few exercises name a muscle twice: the higher share counts.
@@ -165,6 +221,26 @@ time.oninput = () => {
 }
 $<HTMLSelectElement>('speed').onchange = (e) => (player.speed = Number((e.target as HTMLSelectElement).value))
 search.oninput = list
+search.onfocus = () => browse(true)
+$('browse').onclick = () => browse(true)
+$('done').onclick = () => browse(false)
+collection.onchange = () => {
+  list()
+  $('list').scrollTop = 0
+}
+const sheet = panel(
+  () => current,
+  (added) => {
+    collections()
+    list()
+    star()
+    // What goes into favorites or a routine is kept for use without a connection.
+    if (added) keep(import.meta.env.BASE_URL, added, sex).catch((error) => console.warn(error))
+  },
+)
+$('favorite').onclick = () => current && sheet.favorite(current.id)
+collections()
+if ('serviceWorker' in navigator && import.meta.env.PROD) void navigator.serviceWorker.register('./sw.js')
 filter.onchange = () => {
   list()
   // Show the top of the new order, not the place of the open exercise.
