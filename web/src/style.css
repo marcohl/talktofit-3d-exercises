@@ -118,11 +118,19 @@ main {
   min-width: 0;
   min-height: 0;
 }
-#stage {
+/* The canvas has a size of its own, which some phones give it instead of the row's.
+   Taken out of the layout, it cannot grow over the buttons. */
+#view {
   grid-row: 2;
+  position: relative;
+  overflow: hidden;
+  min-height: 0;
+}
+#stage {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  min-height: 0;
   touch-action: none;
   cursor: grab;
   /* The shadow on the floor ends softly above the buttons. */
