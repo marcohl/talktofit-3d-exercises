@@ -2,19 +2,26 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Exercises" />
+    <meta name="theme-color" content="#f4f6f8" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
     <title>TalktoFit 3D Exercises</title>
     <meta name="description" content="682 exercises in 3D. Turn the body, slow it down, and see the common mistakes." />
     <meta name="color-scheme" content="light" />
     <link rel="icon" href="data:," />
-    <script type="module" crossorigin src="./assets/index-BZaeKgpB.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DAu_F4Ka.css">
+    <script type="module" crossorigin src="./assets/index-DpCwYqmJ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C_p2vN5l.css">
   </head>
   <body>
     <aside id="library">
       <header>
         <h1>3D Exercises</h1>
         <input id="search" type="search" placeholder="Search" aria-label="Search exercises" autocomplete="off" />
+        <button id="done" type="button">Done</button>
+        <select id="collection" aria-label="Show"></select>
         <select id="muscle" aria-label="Muscle"><option value="">All muscles</option></select>
         <p id="count" role="status"></p>
       </header>
@@ -41,6 +48,11 @@
           </div>
           <div id="mistakes" class="chips" role="group" aria-label="Common mistakes"></div>
         </div>
+        <div id="actions">
+          <button id="favorite" type="button">☆ Favorite</button>
+          <button id="open-sheet" type="button">Log &amp; routines</button>
+          <button id="browse" type="button">Exercises</button>
+        </div>
         <div id="transport">
           <button id="previous" aria-label="Previous exercise">‹</button>
           <button id="play">Pause</button>
@@ -56,5 +68,30 @@
         </div>
       </div>
     </main>
+    <dialog id="sheet" aria-labelledby="sheet-name">
+      <header>
+        <h2 id="sheet-name"></h2>
+        <button id="close-sheet" type="button">Close</button>
+      </header>
+      <p id="note" role="status"></p>
+      <h3>Log a set</h3>
+      <form id="add-set">
+        <label>Weight (kg)<input id="weight" type="number" inputmode="decimal" min="0" step="any" placeholder="0" /></label>
+        <label>Reps<input id="reps" type="number" inputmode="numeric" min="1" step="1" required /></label>
+        <button>Add</button>
+      </form>
+      <ul id="history"></ul>
+      <h3>Routines</h3>
+      <ul id="routines"></ul>
+      <form id="add-routine">
+        <input id="routine" placeholder="New routine, e.g. Leg day" aria-label="New routine name" maxlength="40" autocomplete="off" />
+        <button>Create</button>
+      </form>
+      <h3>Backup</h3>
+      <div id="backup">
+        <button id="export" type="button">Export</button>
+        <label>Import<input id="import" type="file" accept="application/json,.json" hidden /></label>
+      </div>
+    </dialog>
   </body>
 </html>
